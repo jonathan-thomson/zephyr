@@ -59,7 +59,9 @@ class JLinkBinaryRunner(ZephyrBinaryRunner):
                  gdb_host='',
                  gdb_port=DEFAULT_JLINK_GDB_PORT,
                  rtt_port=DEFAULT_JLINK_RTT_PORT,
-                 tui=False, tool_opt=None):
+                 tui=False, tool_opt=None,
+                 commander_opt=[],
+                 gdb_server_opt=[]):
         super().__init__(cfg)
         self.file = cfg.file
         self.file_type = cfg.file_type
@@ -89,6 +91,14 @@ class JLinkBinaryRunner(ZephyrBinaryRunner):
         if tool_opt is not None:
             for opts in [shlex.split(opt) for opt in tool_opt]:
                 self.tool_opt += opts
+
+        self.commander_opt = []
+        for opts in [shlex.split(opt) for opt in commander_opt]:
+            self.commander_opt += opts
+
+        self.gdb_server_opt = []
+        for opts in [shlex.split(opt) for opt in gdb_server_opt]:
+            self.gdb_server_opt += opts
 
     @classmethod
     def name(cls):
@@ -180,6 +190,13 @@ class JLinkBinaryRunner(ZephyrBinaryRunner):
 
         parser.set_defaults(reset=False)
 
+        parser.add_argument('--commander-opt', dest='commander_opt',
+                            default=[], action='append',
+                            help='options to pass to JLink commander')
+        parser.add_argument('--gdb-server-opt', dest='gdb_server_opt',
+                            default=[], action='append',
+                            help='options to pass to JLink GDB server')
+
     @classmethod
     def do_create(cls, cfg, args):
         return JLinkBinaryRunner(cfg, args.device,
@@ -196,7 +213,9 @@ class JLinkBinaryRunner(ZephyrBinaryRunner):
                                  gdb_host=args.gdb_host,
                                  gdb_port=args.gdb_port,
                                  rtt_port=args.rtt_port,
-                                 tui=args.tui, tool_opt=args.tool_opt)
+                                 tui=args.tui, tool_opt=args.tool_opt,
+                                 commander_opt=args.commander_opt,
+                                 gdb_server_opt=args.gdb_server_opt)
 
     def print_gdbserver_message(self):
         if not self.thread_info_enabled:
@@ -311,6 +330,7 @@ class JLinkBinaryRunner(ZephyrBinaryRunner):
             + (['-rtos', plugin_dir] if rtos else [])
             + ['-rtttelnetport', str(self.rtt_port)]
             + self.tool_opt
+            + self.gdb_server_opt
         )
 
         if command == 'flash':
@@ -377,6 +397,8 @@ class JLinkBinaryRunner(ZephyrBinaryRunner):
         ]
 
         if self.erase:
+            # Enable erasing of external flash
+            lines.append('exec EnableEraseAllFlashBanks')
             lines.append('erase') # Erase all flash sectors
 
         # Get the build artifact to flash
@@ -478,6 +500,7 @@ class JLinkBinaryRunner(ZephyrBinaryRunner):
             + ['-CommanderScript', fname]
             + (['-nogui', '1'] if self.supports_nogui else [])
             + self.tool_opt
+            + self.commander_opt
         )
 
         if flash_file:
