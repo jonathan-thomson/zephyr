@@ -63,6 +63,15 @@ config FLASH_MCUX_FLEXSPI_MX25UM51345G
 	select MEMC
 	select MEMC_MCUX_FLEXSPI
 
+config FLASH_MCUX_FLEXSPI_IS25WX064
+	bool "MCUX FlexSPI IS25WX064 driver"
+	default y
+	depends on DT_HAS_NXP_IMX_FLEXSPI_IS25WX064_ENABLED
+	select FLASH_HAS_PAGE_LAYOUT
+	select FLASH_HAS_DRIVER_ENABLED
+	select MEMC
+	select MEMC_MCUX_FLEXSPI
+
 config FLASH_MCUX_FLEXSPI_HYPERFLASH
 	bool "MCUX FlexSPI HYPERFLASH driver"
 	default y
@@ -94,10 +103,29 @@ endchoice
 
 endif # FLASH_MCUX_FLEXSPI_MX25UM51345G
 
+if FLASH_MCUX_FLEXSPI_IS25WX064
+
+choice FLASH_MCUX_FLEXSPI_IS25WX064_OPI_MODE
+	prompt "FlexSPI IS25WX064 OPI mode"
+	default FLASH_MCUX_FLEXSPI_IS25WX064_OPI_DTR
+	help
+	  Select the IS25WX064 octal flash operation mode(Octal I/O STR
+	  or Octal I/O DTR).
+
+config FLASH_MCUX_FLEXSPI_IS25WX064_OPI_STR
+	bool "STR"
+
+config FLASH_MCUX_FLEXSPI_IS25WX064_OPI_DTR
+	bool "DTR"
+
+endchoice
+
+endif # FLASH_MCUX_FLEXSPI_IS25WX064
+
 config FLASH_MCUX_FLEXSPI_NOR_WRITE_BUFFER
 	bool "MCUX FlexSPI NOR write RAM buffer"
 	default y
-	depends on (FLASH_MCUX_FLEXSPI_NOR || FLASH_MCUX_FLEXSPI_MX25UM51345G)
+	depends on (FLASH_MCUX_FLEXSPI_NOR || FLASH_MCUX_FLEXSPI_MX25UM51345G || FLASH_MCUX_FLEXSPI_IS25WX064)
 	help
 	  Copy the data to a RAM buffer before writing it to the flash.
 	  This prevents faults when the data to write would be located on the

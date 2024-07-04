@@ -1,0 +1,8 @@
+# Copyright 2024 Fisher and Paykel Healthcare Ltd.
+# SPDX-License-Identifier: Apache-2.0
+
+description: NXP FlexSPI IS25WX064
+
+compatible: "nxp,imx-flexspi-is25wx064"
+
+include: ["nxp,imx-flexspi-device.yaml", soc-nv-flash.yaml]
