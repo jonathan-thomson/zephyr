@@ -200,11 +200,24 @@ void log_output_dropped_process(const struct log_output *output, uint32_t cnt);
 static inline void log_output_write(log_output_func_t outf, uint8_t *buf, size_t len, void *ctx)
 {
 	int processed;
-
-	while (len != 0) {
+	// Retries mechanism ensures this buffer write loop won't be infinite. This was needed when file system
+	// backend was failing to write and always returned 0 bytes processed, which blocked all other logging
+	// backends.
+	//
+	// Number of tries is arbitrarily chosen.
+	int tries = 0;
+	while (len > 0 && tries < 3) {
 		processed = outf(buf, len, ctx);
-		len -= processed;
-		buf += processed;
+		if (processed == 0) {
+			tries++;
+		} else if (processed > len) {
+			// Since len is unsigned, need to handle case where subtraction would cause underflow and infinite loop.
+			len = 0;
+		} else {
+			// Got remaining bytes to process, so adjust pointers and loop again.
+			len -= processed;
+			buf += processed;
+		}
 	}
 }
 
