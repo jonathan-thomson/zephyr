@@ -534,6 +534,16 @@ static int mcux_lpi2c_init(const struct device *dev)
 		return error;
 	}
 
+#ifdef CONFIG_I2C_MCUX_LPI2C_BUS_RECOVERY
+	error = mcux_lpi2c_recover_bus(dev);
+	if (error == -EIO) {
+		error = 0; /* GPIO not defined in device tree */
+	}
+	else if (error) {
+		return error;
+	}
+#endif
+
 	config->irq_config_func(dev);
 
 	return 0;
